@@ -1,0 +1,99 @@
+# Company.Apex.Infrastructure — Azure DevOps Publish Pipeline
+#
+# Triggers on every merge to main.
+# Builds, packs, and publishes the NuGet package to the APEXUI Artifacts feed.
+#
+# Prerequisites:
+#   1. The APEXUI feed exists in your Azure Artifacts
+#   2. The pipeline service account has Contributor permission on the feed:
+#      Artifacts → APEXUI → Feed Settings → Permissions
+#        → [Project] Build Service → Contributor
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    exclude:
+      - '*.md'
+
+pr: none
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  BUILD_CONFIGURATION: Release
+  PROJECT_PATH: 'src/Company.Apex.Infrastructure/Company.Apex.Infrastructure.csproj'
+  FEED_NAME: 'APEXUI'
+
+stages:
+
+  # ─── Build & Pack ─────────────────────────────────────────────────────────
+  - stage: Build
+    displayName: Build & Pack
+    jobs:
+      - job: Build
+        displayName: Build and pack NuGet
+        steps:
+
+          - task: UseDotNet@2
+            displayName: Use .NET 8
+            inputs:
+              packageType: sdk
+              version: '8.x'
+
+          - task: DotNetCoreCLI@2
+            displayName: Restore
+            inputs:
+              command: restore
+              projects: $(PROJECT_PATH)
+              feedsToUse: config
+              nugetConfigPath: nuget.config
+
+          - task: DotNetCoreCLI@2
+            displayName: Build
+            inputs:
+              command: build
+              projects: $(PROJECT_PATH)
+              arguments: '--configuration $(BUILD_CONFIGURATION) --no-restore'
+
+          - task: DotNetCoreCLI@2
+            displayName: Pack
+            inputs:
+              command: pack
+              packagesToPack: $(PROJECT_PATH)
+              configuration: $(BUILD_CONFIGURATION)
+              outputDir: $(Build.ArtifactStagingDirectory)/packages
+              nobuild: true
+              versioningScheme: byBuildNumber
+
+          - task: PublishPipelineArtifact@1
+            displayName: Publish package artifact
+            inputs:
+              targetPath: $(Build.ArtifactStagingDirectory)/packages
+              artifact: nuget-packages
+
+  # ─── Publish to Azure Artifacts ───────────────────────────────────────────
+  - stage: Publish
+    displayName: Publish to APEXUI
+    dependsOn: Build
+    condition: succeeded()
+    jobs:
+      - job: Publish
+        displayName: Push to APEXUI feed
+        steps:
+
+          - task: DownloadPipelineArtifact@2
+            displayName: Download package artifact
+            inputs:
+              artifact: nuget-packages
+              targetPath: $(Build.ArtifactStagingDirectory)/packages
+
+          - task: DotNetCoreCLI@2
+            displayName: Push to APEXUI
+            inputs:
+              command: push
+              packagesToPush: '$(Build.ArtifactStagingDirectory)/packages/*.nupkg'
+              nuGetFeedType: internal
+              publishVstsFeed: $(FEED_NAME)

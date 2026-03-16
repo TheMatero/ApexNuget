@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+
+    <!-- NuGet package metadata -->
+    <PackageId>Company.Apex.Infrastructure</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>Your Team</Authors>
+    <Company>Your Company</Company>
+    <Description>
+      APEX Design System — .NET infrastructure package.
+      Provides UserPreferences entity, EF Core configuration,
+      REST controller, and service registration for the APEX
+      design system preferences API.
+    </Description>
+    <PackageTags>apex;design-system;preferences;infrastructure</PackageTags>
+    <RepositoryUrl>https://dev.azure.com/YOUR_ORG/YOUR_PROJECT/_git/apex-infrastructure</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+
+    <!-- Suppress packing the EF migrations into the library —
+         consumers run their own migrations -->
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+  </PropertyGroup>
+
+  <!-- Include README in the package -->
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <!-- ASP.NET Core framework reference — provides MVC, Authorization, HttpContext, etc.
+       Use this instead of individual Microsoft.AspNetCore.* packages on .NET 8+ -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.0" />
+  </ItemGroup>
+
+</Project>
